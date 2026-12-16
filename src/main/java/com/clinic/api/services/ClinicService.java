@@ -45,4 +45,24 @@ public class ClinicService {
     public Response cancel(String appointmentId) {
         return given().spec(client.spec()).delete("/api/appointments/{id}", appointmentId);
     }
+
+    /** POST /api/prescriptions with appointmentId, medication, dosage and refills. */
+    public Response prescribe(String appointmentId, Map<String, Object> prescription) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("appointmentId", appointmentId);
+        body.putAll(prescription);
+        return given().spec(client.spec()).body(body).post("/api/prescriptions");
+    }
+
+    public Response prescription(String prescriptionId) {
+        return given().spec(client.spec()).get("/api/prescriptions/{id}", prescriptionId);
+    }
+
+    public Response refill(String prescriptionId) {
+        return given().spec(client.spec()).post("/api/prescriptions/{id}/refills", prescriptionId);
+    }
+
+    public Response prescriptionsOf(String patientId) {
+        return given().spec(client.spec()).get("/api/patients/{id}/prescriptions", patientId);
+    }
 }

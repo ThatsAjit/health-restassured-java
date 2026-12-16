@@ -17,7 +17,7 @@ PicoContainer. Every scenario's HTTP transcript is attached to the Cucumber repo
 
 Matching UI frameworks for the health domain: `health-selenium-java` and `health-playwright-dotnet`.
 
-## Features and scenarios (14)
+## Features and scenarios (21)
 
 | Feature (tag) | Scenario |
 |---|---|
@@ -35,6 +35,13 @@ Matching UI frameworks for the health domain: `health-selenium-java` and `health
 | appointments | Cancelling an appointment changes its status |
 | appointments | Cancelling twice is refused |
 | appointments | An unknown appointment returns 404 |
+| prescriptions (`@prescriptions`) | Prescribing for a booked appointment issues an active prescription valid for 30 days |
+| prescriptions | Prescribing for a cancelled appointment is refused |
+| prescriptions | Prescribing without a dosage is rejected |
+| prescriptions | A patient's prescriptions are listed with their status |
+| prescriptions | The last refill uses the prescription up |
+| prescriptions | An unknown prescription returns 404 |
+| prescriptions | Prescriptions of an unknown patient return 404 |
 
 Responses are also validated against JSON schemas in `src/test/resources/schemas`.
 
@@ -76,12 +83,12 @@ src/main/java/com/clinic/api/
   services/ClinicService.java     doctors, patients, appointments
 src/test/java/com/clinic/api/bdd/
   hooks/Hooks.java                WireMock lifecycle, state reset, transcript attachment
-  steps/                          CommonSteps, ClinicSteps
+  steps/                          CommonSteps, ClinicSteps, PrescriptionSteps
   support/ScenarioContext.java    per-scenario state (service, last response, remembered values)
   runners/TestRunner.java         Cucumber + TestNG runner
 src/test/resources/
-  features/                       doctors-patients, appointments
-  schemas/                        patient, appointment, error
-  wiremock/mappings/              the API stub (doctors-patients, appointments, unauthorized)
+  features/                       doctors-patients, appointments, prescriptions
+  schemas/                        patient, appointment, prescription, error
+  wiremock/mappings/              the API stub (doctors-patients, appointments, prescriptions, unauthorized)
   config.properties
 ```

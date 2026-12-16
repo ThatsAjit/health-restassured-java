@@ -1,0 +1,129 @@
+{
+  "mappings": [
+    {
+      "name": "prescription for a cancelled appointment",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/prescriptions",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.appointmentId == 'APT-501')]" } ]
+      },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "APPOINTMENT_CANCELLED", "message": "Appointment APT-501 is cancelled; nothing can be prescribed for it" } }
+      }
+    },
+    {
+      "name": "issue prescription",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/prescriptions",
+        "bodyPatterns": [ { "matchesJsonPath": "$.appointmentId" }, { "matchesJsonPath": "$.medication" }, { "matchesJsonPath": "$.dosage" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "transformers": ["response-template"],
+        "body": "{\"prescriptionId\":\"RX-{{randomValue length=4 type='NUMERIC'}}\",\"appointmentId\":\"{{jsonPath request.body '$.appointmentId'}}\",\"patientId\":\"PAT-100\",\"medication\":\"{{jsonPath request.body '$.medication'}}\",\"dosage\":\"{{jsonPath request.body '$.dosage'}}\",\"refillsRemaining\":{{jsonPath request.body '$.refills' default='0'}},\"issuedOn\":\"{{now format='yyyy-MM-dd'}}\",\"expiresOn\":\"{{now offset='30 days' format='yyyy-MM-dd'}}\",\"status\":\"ACTIVE\"}"
+      }
+    },
+    {
+      "name": "prescription without medication or dosage",
+      "priority": 6,
+      "request": { "method": "POST", "urlPath": "/api/prescriptions" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "medication and dosage are required", "fields": ["dosage"] } }
+      }
+    },
+    {
+      "name": "RX-700 with one refill left",
+      "scenarioName": "RX-700",
+      "requiredScenarioState": "Started",
+      "priority": 4,
+      "request": { "method": "GET", "urlPath": "/api/prescriptions/RX-700" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "prescriptionId": "RX-700", "appointmentId": "APT-500", "patientId": "PAT-100", "medication": "Atorvastatin", "dosage": "20 mg once daily", "refillsRemaining": 1, "issuedOn": "2026-12-01", "expiresOn": "2026-12-31", "status": "ACTIVE" }
+      }
+    },
+    {
+      "name": "RX-700 refilled",
+      "scenarioName": "RX-700",
+      "requiredScenarioState": "no refills left",
+      "priority": 4,
+      "request": { "method": "GET", "urlPath": "/api/prescriptions/RX-700" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "prescriptionId": "RX-700", "appointmentId": "APT-500", "patientId": "PAT-100", "medication": "Atorvastatin", "dosage": "20 mg once daily", "refillsRemaining": 0, "issuedOn": "2026-12-01", "expiresOn": "2026-12-31", "status": "ACTIVE" }
+      }
+    },
+    {
+      "name": "refill RX-700 (last refill)",
+      "scenarioName": "RX-700",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "no refills left",
+      "priority": 4,
+      "request": { "method": "POST", "urlPath": "/api/prescriptions/RX-700/refills" },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "transformers": ["response-template"],
+        "body": "{\"prescriptionId\":\"RX-700\",\"refillsRemaining\":0,\"refilledOn\":\"{{now format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "refill RX-700 when none are left",
+      "scenarioName": "RX-700",
+      "requiredScenarioState": "no refills left",
+      "priority": 4,
+      "request": { "method": "POST", "urlPath": "/api/prescriptions/RX-700/refills" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "NO_REFILLS_LEFT", "message": "Prescription RX-700 has no refills left" } }
+      }
+    },
+    {
+      "name": "unknown prescription",
+      "priority": 6,
+      "request": { "method": "GET", "urlPathPattern": "/api/prescriptions/[^/]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "transformers": ["response-template"],
+        "body": "{\"error\":{\"code\":\"PRESCRIPTION_NOT_FOUND\",\"message\":\"Prescription {{request.pathSegments.[2]}} not found\"}}"
+      }
+    },
+    {
+      "name": "prescriptions of PAT-100",
+      "priority": 4,
+      "request": { "method": "GET", "urlPath": "/api/patients/PAT-100/prescriptions" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "patientId": "PAT-100",
+          "prescriptions": [
+            { "prescriptionId": "RX-700", "appointmentId": "APT-500", "patientId": "PAT-100", "medication": "Atorvastatin", "dosage": "20 mg once daily", "refillsRemaining": 1, "issuedOn": "2026-12-01", "expiresOn": "2026-12-31", "status": "ACTIVE" },
+            { "prescriptionId": "RX-701", "appointmentId": "APT-500", "patientId": "PAT-100", "medication": "Metformin", "dosage": "500 mg twice daily", "refillsRemaining": 0, "issuedOn": "2026-10-15", "expiresOn": "2026-11-14", "status": "EXPIRED" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "prescriptions of an unknown patient",
+      "priority": 6,
+      "request": { "method": "GET", "urlPathPattern": "/api/patients/[^/]+/prescriptions" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "transformers": ["response-template"],
+        "body": "{\"error\":{\"code\":\"PATIENT_NOT_FOUND\",\"message\":\"Patient {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}
