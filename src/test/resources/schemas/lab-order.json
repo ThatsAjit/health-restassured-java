@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Lab order",
+  "type": "object",
+  "required": ["labOrderId", "appointmentId", "patientId", "tests", "status", "orderedOn", "resultsExpectedOn"],
+  "properties": {
+    "labOrderId": { "type": "string", "pattern": "^LAB-[0-9]+$" },
+    "appointmentId": { "type": "string", "pattern": "^APT-[0-9]+$" },
+    "patientId": { "type": "string", "pattern": "^PAT-[0-9]+$" },
+    "tests": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "status": { "enum": ["ORDERED", "COMPLETED", "CANCELLED"] },
+    "orderedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "resultsExpectedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "completedOn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["test", "value", "unit", "referenceRange", "flag"],
+        "properties": {
+          "test": { "type": "string" },
+          "value": { "type": "string" },
+          "unit": { "type": "string" },
+          "referenceRange": { "type": "string" },
+          "flag": { "enum": ["LOW", "NORMAL", "HIGH"] }
+        }
+      }
+    }
+  }
+}

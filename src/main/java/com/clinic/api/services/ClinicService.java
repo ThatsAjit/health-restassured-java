@@ -3,6 +3,7 @@ package com.clinic.api.services;
 import com.clinic.api.client.ApiClient;
 import io.restassured.response.Response;
 
+import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
@@ -60,6 +61,23 @@ public class ClinicService {
 
     public Response refill(String prescriptionId) {
         return given().spec(client.spec()).post("/api/prescriptions/{id}/refills", prescriptionId);
+    }
+
+    /** POST /api/appointments/{id}/lab-orders with the list of tests to run. */
+    public Response orderLabTests(String appointmentId, List<String> tests) {
+        return given().spec(client.spec()).body(Map.of("tests", tests)).post("/api/appointments/{id}/lab-orders", appointmentId);
+    }
+
+    public Response labOrder(String labOrderId) {
+        return given().spec(client.spec()).get("/api/lab-orders/{id}", labOrderId);
+    }
+
+    public Response labResults(String labOrderId) {
+        return given().spec(client.spec()).get("/api/lab-orders/{id}/results", labOrderId);
+    }
+
+    public Response labOrdersOf(String patientId) {
+        return given().spec(client.spec()).get("/api/patients/{id}/lab-orders", patientId);
     }
 
     public Response prescriptionsOf(String patientId) {

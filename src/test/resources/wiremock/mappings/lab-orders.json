@@ -1,0 +1,87 @@
+{
+  "mappings": [
+    {
+      "name": "lab order for a cancelled appointment",
+      "priority": 4,
+      "request": { "method": "POST", "urlPath": "/api/appointments/APT-501/lab-orders" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "APPOINTMENT_CANCELLED", "message": "Appointment APT-501 is cancelled; no tests can be ordered for it" } }
+      }
+    },
+    {
+      "name": "order lab tests",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/appointments/APT-500/lab-orders",
+        "bodyPatterns": [ { "matchesJsonPath": "$.tests[0]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "transformers": ["response-template"],
+        "body": "{\"labOrderId\":\"LAB-{{randomValue length=4 type='NUMERIC'}}\",\"appointmentId\":\"{{request.pathSegments.[2]}}\",\"patientId\":\"PAT-100\",\"tests\":[{{#each (jsonPath request.body '$.tests') as |t|}}\"{{t}}\"{{#unless @last}},{{/unless}}{{/each}}],\"status\":\"ORDERED\",\"orderedOn\":\"{{now format='yyyy-MM-dd'}}\",\"resultsExpectedOn\":\"{{now offset='3 days' format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "lab order without tests",
+      "priority": 6,
+      "request": { "method": "POST", "urlPath": "/api/appointments/APT-500/lab-orders" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "at least one test is required", "fields": ["tests"] } }
+      }
+    },
+    {
+      "name": "LAB-7000 completed",
+      "request": { "method": "GET", "urlPath": "/api/lab-orders/LAB-7000" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "labOrderId": "LAB-7000", "appointmentId": "APT-500", "patientId": "PAT-100",
+          "tests": ["Haemoglobin", "Fasting glucose", "Total cholesterol"],
+          "status": "COMPLETED", "orderedOn": "2026-12-10", "resultsExpectedOn": "2026-12-13", "completedOn": "2026-12-12",
+          "results": [
+            { "test": "Haemoglobin", "value": "14.2", "unit": "g/dL", "referenceRange": "13.0-17.0", "flag": "NORMAL" },
+            { "test": "Fasting glucose", "value": "6.8", "unit": "mmol/L", "referenceRange": "3.9-5.5", "flag": "HIGH" },
+            { "test": "Total cholesterol", "value": "4.9", "unit": "mmol/L", "referenceRange": "0-5.2", "flag": "NORMAL" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "LAB-7001 results still pending",
+      "request": { "method": "GET", "urlPath": "/api/lab-orders/LAB-7001/results" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "RESULTS_PENDING", "message": "Lab order LAB-7001 is still being processed" } }
+      }
+    },
+    {
+      "name": "lab orders of PAT-100",
+      "request": { "method": "GET", "urlPath": "/api/patients/PAT-100/lab-orders" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "patientId": "PAT-100", "labOrders": [
+          { "labOrderId": "LAB-7000", "appointmentId": "APT-500", "patientId": "PAT-100", "tests": ["Haemoglobin", "Fasting glucose", "Total cholesterol"], "status": "COMPLETED", "orderedOn": "2026-12-10", "resultsExpectedOn": "2026-12-13", "completedOn": "2026-12-12" },
+          { "labOrderId": "LAB-7001", "appointmentId": "APT-500", "patientId": "PAT-100", "tests": ["HbA1c"], "status": "ORDERED", "orderedOn": "2026-12-16", "resultsExpectedOn": "2026-12-19" }
+        ] }
+      }
+    },
+    {
+      "name": "unknown lab order",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/lab-orders/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"LAB_ORDER_NOT_FOUND\",\"message\":\"Lab order {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}

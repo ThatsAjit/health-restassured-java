@@ -17,7 +17,7 @@ PicoContainer. Every scenario's HTTP transcript is attached to the Cucumber repo
 
 Matching UI frameworks for the health domain: `health-selenium-java` and `health-playwright-dotnet`.
 
-## Features and scenarios (21)
+## Features and scenarios (28)
 
 | Feature (tag) | Scenario |
 |---|---|
@@ -42,6 +42,13 @@ Matching UI frameworks for the health domain: `health-selenium-java` and `health
 | prescriptions | The last refill uses the prescription up |
 | prescriptions | An unknown prescription returns 404 |
 | prescriptions | Prescriptions of an unknown patient return 404 |
+| lab-orders (`@laborders`) | Ordering tests for a booked appointment creates a lab order |
+| lab-orders | Ordering tests for a cancelled appointment is refused |
+| lab-orders | Ordering without any test is rejected |
+| lab-orders | A completed lab order carries its results with reference ranges |
+| lab-orders | Results of an order still being processed are not available yet |
+| lab-orders | A patient's lab orders are listed |
+| lab-orders | An unknown lab order returns 404 |
 
 Responses are also validated against JSON schemas in `src/test/resources/schemas`.
 
